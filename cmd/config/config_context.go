@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/ans-group/cli/internal/pkg/output"
 	"github.com/ans-group/sdk-go/pkg/config"
@@ -110,6 +111,8 @@ func configContextListCmd() *cobra.Command {
 
 func configContextList(cmd *cobra.Command) error {
 	contextNames := config.GetContextNames()
+	// GetContextNames ranges over a map, so sort for a stable listing.
+	slices.Sort(contextNames)
 	currentContextName := config.GetCurrentContextName()
 
 	var contexts []Context

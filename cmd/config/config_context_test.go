@@ -80,6 +80,30 @@ current_context: testcontext1
 	})
 }
 
+func Test_configContextList_StableOrder(t *testing.T) {
+	defer config.Reset()
+	fs := afero.NewMemMapFs()
+	config.SetFs(fs)
+
+	afero.WriteFile(fs, "/tmp/testconfig.yml", []byte("contexts:\n  delta:\n    api_key: k\n  alpha:\n    api_key: k\n  charlie:\n    api_key: k\n  bravo:\n    api_key: k\n  echo:\n    api_key: k\n  foxtrot:\n    api_key: k\ncurrent_context: charlie\n"), 0644)
+	config.Init("/tmp/testconfig.yml")
+
+	cmd := configContextListCmd()
+	cmd.Flags().String("output", "", "")
+	cmd.Flags().Set("output", "value")
+
+	expected := "alpha false\nbravo false\ncharlie true\ndelta false\necho false\nfoxtrot false\n"
+	// Context names come from a map, so repeat to catch an unstable order.
+	for i := 0; i < 50; i++ {
+		test_output.AssertCombinedOutput(t, expected, "", func() {
+			configContextList(cmd)
+		})
+		if t.Failed() {
+			return
+		}
+	}
+}
+
 func Test_configContextShow(t *testing.T) {
 	t.Run("ShowsCurrentContext", func(t *testing.T) {
 		defer config.Reset()
